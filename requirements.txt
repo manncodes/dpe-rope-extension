@@ -1,0 +1,8 @@
+transformers==4.47.0
+torch>=2.0.0
+accelerate
+sentencepiece
+protobuf
+pyyaml
+numpy
+scipy

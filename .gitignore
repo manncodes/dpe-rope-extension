@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# Results
+results_*/
+*.json
+!config/*.json
+
+# Models
+models/
+*.bin
+*.safetensors
+*.pt
+*.pth
+
+# Logs
+*.log
+logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+test_outputs/
+baseline_*.json
+dpe_*.json
+rope_analysis_*.json
+ruler_benchmark_*.json
+*.txt
+!requirements.txt
