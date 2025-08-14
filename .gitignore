@@ -41,4 +41,4 @@ dpe_*.json
 rope_analysis_*.json
 ruler_benchmark_*.json
 *.txt
-!requirements.txt
+!requirements.txtDPE/

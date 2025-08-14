@@ -1,40 +1,77 @@
-# DPE RoPE Extension
+# DPE Auto - Automatic RoPE Extension
 
-Training-free context extension for LLMs using Dimension-wise Positional Embedding (DPE).
+One-command DPE (Dimension-wise Positional Embedding) configuration for any transformer model.
 
 ## Installation
 
 ```bash
-pip install transformers torch accelerate
-pip install flash-attn --no-build-isolation  # Optional but recommended
+git clone https://github.com/manncodes/dpe-rope-extension
+cd dpe-rope-extension
+pip install -r requirements.txt
 ```
 
 ## Quick Start
 
 ```bash
-# Run evaluation on any HuggingFace model
-./run_dpe_eval.sh /path/to/model
+# Just pass the model path - handles everything automatically
+./auto_dpe.sh Qwen/Qwen2.5-0.5B-Instruct
 
-# Example with downloaded model
-git clone https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct
-./run_dpe_eval.sh Llama-3.1-8B-Instruct
+# Local model
+./auto_dpe.sh /path/to/your/model
+
+# Downloaded HuggingFace model
+git lfs clone https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct
+./auto_dpe.sh ./Llama-3.2-1B-Instruct
 ```
 
-## Python Usage
+The script automatically:
+1. Detects optimal scale factors for each dimension group
+2. Identifies key dimensions via attention contribution
+3. Creates DPE configuration
+4. Evaluates baseline vs DPE performance
+5. Generates complete report
+
+## Output
+
+```
+dpe_auto_<model>_<timestamp>/
+├── detection_results.json     # Detected scale factors
+├── qk_2_norm_selected_dim.pt  # Key dimensions
+├── dpe_config.yaml            # Final configuration
+├── baseline_results.json      # Baseline evaluation
+├── dpe_results.json           # DPE evaluation
+└── report.txt                 # Summary report
+```
+
+## Using Generated Config
 
 ```python
-from dpe_rope import apply_dpe_to_model, evaluate_model
-from transformers import AutoModelForCausalLM, AutoTokenizer
+import yaml
+from transformers import AutoModelForCausalLM
+sys.path.append("./DPE")
+from dpe_for_llama import replace_with_dpe
 
-# Load model
-model = AutoModelForCausalLM.from_pretrained("meta-llama/Llama-3.1-8B-Instruct")
-tokenizer = AutoTokenizer.from_pretrained("meta-llama/Llama-3.1-8B-Instruct")
+# Load auto-generated config
+with open('dpe_auto_model_timestamp/dpe_config.yaml') as f:
+    config = yaml.safe_load(f)
+
+model_config = config['your-model-name']
 
 # Apply DPE
-model = apply_dpe_to_model(model)
+replace_with_dpe(
+    scale_factors_arg=model_config['scale_factors'],
+    local_window_size_arg=model_config['local_window_size'],
+    dim_groups_range_arg=model_config['dimension_groups_range'],
+    select_topk_dim_arg=False
+)
 
-# Evaluate
-results = evaluate_model(model, tokenizer, context_lengths=[8192, 16384, 32768])
+# Load model with DPE
+model = AutoModelForCausalLM.from_pretrained(
+    "your-model",
+    attn_implementation="flash_attention_2",
+    torch_dtype=torch.bfloat16,
+    device_map="auto"
+)
 ```
 
 ## Performance
